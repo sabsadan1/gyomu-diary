@@ -100,3 +100,147 @@ button.secondary { background: transparent; color: var(--accent); margin-top: 8p
   background: rgba(247, 244, 238, 0.85);
   font-size: 1.2rem; color: var(--accent);
 }
+
+/* ===================== 메인 화면 ===================== */
+.screen.wide { max-width: 1240px; }
+
+/* 위쪽 얇은 막대: 동기화 상태 + 첫 화면 + 잠그기 + 메뉴 */
+.bar {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 4px 0 10px; font-size: 0.9rem; color: #5b6770;
+}
+.bar .sync { margin-right: auto; }
+.bar .sync:not(:empty)::before { content: "●"; color: #3aa66a; margin-right: 4px; }
+.bar-btn {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px;
+  border: 1px solid #b9b2a5; border-radius: 8px; background: #fff; color: var(--ink);
+  font-size: 0.95rem; text-decoration: none; cursor: pointer;
+}
+.menu-wrap { position: relative; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10;
+  display: flex; flex-direction: column; min-width: 190px; padding: 6px;
+  background: #fff; border: 1px solid #ddd6c8; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15);
+}
+.menu[hidden] { display: none; }
+.menu button {
+  background: transparent; color: var(--ink); border: 0; text-align: left; border-radius: 6px;
+}
+.menu button:hover { background: #f1ede5; }
+.save-status { text-align: right; min-height: 1.4em; }
+
+/* ---------- 첫 화면: 펼친 다이어리 ---------- */
+.book {
+  --teal: #84cbcf; --teal-dark: #4fa9ae; --green: #1f7a4a; --line: #dae000; --frame: #8a7a63;
+  aspect-ratio: 922 / 667;
+  padding: 1.8%;
+  border-radius: 6px;
+  /* 테두리 무늬 (나중에 원본 그림으로 바꿀 예정) */
+  background:
+    repeating-linear-gradient(115deg, transparent 0 14px, rgba(255,255,255,.75) 14px 16px, transparent 16px 30px),
+    repeating-linear-gradient(25deg, rgba(0,0,0,.08) 0 2px, transparent 2px 5px),
+    var(--frame);
+  box-shadow: 0 6px 24px rgba(0,0,0,.18);
+}
+.spread { display: flex; height: 100%; border-radius: 12px; overflow: hidden; }
+
+/* 왼쪽: 표지 */
+.cover { flex: 1; background: #fff; position: relative; container-type: size; }
+.cover .year { position: absolute; right: 9%; top: 17%; text-align: right; line-height: 1; }
+.cover .year .num { color: var(--teal); font-weight: 800; letter-spacing: .35em; font-size: 5.2cqh; margin-right: -.35em; }
+.cover .year .word { font-weight: 900; font-size: 5.2cqh; letter-spacing: .02em; }
+
+.cover input {           /* 표지의 입력칸은 종이에 쓴 것처럼 테두리 없이 */
+  border: 0; background: transparent; padding: 0; border-radius: 6px; color: inherit;
+}
+.cover input:focus { outline: 2px dashed #cfd8dc; outline-offset: 4px; }
+.cover input::placeholder { color: #b8c0c5; font-weight: 500; }
+
+.cover .motto {
+  position: absolute; left: 10%; width: 80%; top: 42%;
+  font-size: 6cqh; font-weight: 700; color: #2b2b2b; text-align: center;
+}
+.cover .teacher {
+  position: absolute; left: 18%; width: 64%; top: 76%;
+  display: flex; align-items: center;
+  border-top: 2px solid var(--line); border-bottom: 2px solid var(--line);
+  height: 7.5cqh; font-size: 3.4cqh;
+}
+.cover .teacher .label {
+  white-space: nowrap; flex-shrink: 0; color: var(--green);
+  padding: 0 1em 0 .9em; border-right: 2px dashed var(--line); height: 70%;
+  display: flex; align-items: center;
+}
+.cover .teacher .name { flex: 1; min-width: 0; height: 100%; padding: 0 .8em; font-size: inherit; }
+
+.fold { width: 2.2%; background: linear-gradient(90deg, #d7d7d7, #f4f4f4 40%, #b9dfe1); }
+
+/* 오른쪽: 목차 */
+.toc {
+  flex: 1; background: var(--teal); position: relative;
+  padding: 6% 7% 5%; display: flex; flex-direction: column; gap: 3.2%;
+  container-type: size;
+}
+.toc a { text-decoration: none; color: var(--ink); }
+.today {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #fff; border-radius: 14px; padding: 2.6cqh 3.2cqh; box-shadow: 0 2px 0 rgba(0,0,0,.08);
+}
+.today .date { font-size: 4.2cqh; font-weight: 800; }
+.today .sub { font-size: 2.4cqh; color: #5b6770; margin-top: .3em; }
+.today .go { font-size: 2.8cqh; font-weight: 700; color: var(--teal-dark); white-space: nowrap; }
+.group-title { font-size: 2.3cqh; font-weight: 700; color: #1d5558; letter-spacing: .05em; margin-bottom: -1%; }
+
+.months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.2cqh; }
+.months a {
+  background: rgba(255,255,255,.88); border-radius: 10px; text-align: center;
+  padding: 1.5cqh 0; font-size: 2.9cqh; font-weight: 700;
+}
+.months a small { display: block; font-size: 1.7cqh; font-weight: 500; color: #7a858c; letter-spacing: .05em; }
+.months a.now { background: #fff; outline: 3px solid var(--teal-dark); }
+
+.sections { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqh; }
+.sections a {
+  background: rgba(255,255,255,.88); border-radius: 10px;
+  padding: 1.7cqh 1.6cqh; font-size: 2.7cqh; font-weight: 700; display: flex; align-items: center; gap: .5em;
+}
+.sections a i {
+  font-style: normal; width: 1.6em; height: 1.6em; border-radius: 6px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .75em; color: #fff;
+}
+.months a:hover, .sections a:hover { background: #fff; }
+.c-yearly { background: #8e8e8e; } .c-weekly { background: #9bbb3a; } .c-address { background: #9a9a9a; }
+.c-class { background: #e0a400; } .c-counsel { background: #1f8fd0; } .c-lesson { background: #c0504d; }
+.c-eval { background: #7b5ea7; } .c-meeting { background: #3a9a8a; } .c-note { background: #8a8f94; }
+
+.barcode {
+  position: absolute; right: 2.5%; bottom: 2.5%; width: 13%; height: 4%;
+  background: repeating-linear-gradient(90deg,
+    #f2b632 0 2px, transparent 2px 3px, #e9573f 3px 5px, transparent 5px 6px, #d63384 6px 7px, transparent 7px 9px,
+    #4fa9ae 9px 11px, transparent 11px 12px, #3b7dd8 12px 13px, transparent 13px 14px, #2f9e44 14px 16px, transparent 16px 17px);
+  border: 2px solid #fff; border-radius: 2px;
+}
+
+/* 폰 세로: 표지 위, 목차 아래로 쌓기 */
+@media (max-width: 700px) {
+  .book { aspect-ratio: auto; padding: 10px; margin: 0 -16px; border-radius: 0; }
+  .spread { flex-direction: column; }
+  .cover { flex: none; height: 300px; container-type: normal; }
+  .cover .year { top: 10%; }
+  .cover .year .num, .cover .year .word { font-size: 22px; }
+  .cover .motto { top: 40%; font-size: 24px; }
+  .cover .teacher { top: 74%; left: 14%; width: 72%; height: 40px; font-size: 16px; }
+  .fold { display: none; }
+  .toc { flex: none; container-type: normal; padding: 20px 16px 48px; gap: 14px; }
+  .today { padding: 14px 16px; }
+  .today .date { font-size: 20px; }
+  .today .sub { font-size: 13px; }
+  .today .go { font-size: 15px; }
+  .group-title { font-size: 13px; margin: 0; }
+  .months { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .months a { font-size: 17px; padding: 8px 0; }
+  .months a small { font-size: 10px; }
+  .sections { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .sections a { font-size: 15px; padding: 12px; }
+  .barcode { width: 70px; height: 18px; right: 12px; bottom: 12px; }
+}

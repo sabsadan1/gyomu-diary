@@ -1,7 +1,7 @@
 // 오프라인에서도 앱이 열리도록 프로젝트 파일을 기기에 저장해 두는 파일입니다.
 // 사용자 데이터(일기 내용)는 여기에 저장하지 않습니다. 앱 파일만 저장합니다.
 // 파일을 수정했으면 아래 CACHE_VERSION 숫자를 올려야 새 파일이 반영됩니다.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `diary-app-${CACHE_VERSION}`;
 
 const APP_FILES = [

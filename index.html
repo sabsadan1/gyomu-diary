@@ -55,27 +55,80 @@
     <button id="btn-logout-from-lock" type="button" class="secondary">다른 계정으로 (로그아웃)</button>
   </main>
 
-  <!-- 메인 화면: 지금은 하루치 메모 하나로 연동이 되는지만 확인합니다 -->
-  <main id="main-screen" class="screen" hidden>
-    <header class="topbar">
-      <h1>교무수첩</h1>
-      <div class="actions">
-        <button id="btn-sync" type="button">지금 맞추기</button>
-        <button id="btn-export" type="button">백업 저장</button>
-        <button id="btn-import" type="button">백업 불러오기</button>
-        <button id="btn-lock" type="button">잠그기</button>
-        <button id="btn-logout" type="button">로그아웃</button>
+  <!-- 메인 화면: 위쪽 막대 + 쪽(첫 화면 / 하루 쪽 / 준비 중) -->
+  <main id="main-screen" class="screen wide" hidden>
+    <div class="bar">
+      <span id="sync-status" class="sync" aria-live="polite"></span>
+      <a id="btn-home" class="bar-btn" href="#/" hidden>← 첫 화면</a>
+      <button id="btn-lock" type="button" class="bar-btn">잠그기</button>
+      <div class="menu-wrap">
+        <button id="btn-menu" type="button" class="bar-btn" aria-expanded="false">☰ 메뉴</button>
+        <div id="menu" class="menu" hidden>
+          <button id="btn-sync" type="button">지금 서버와 맞추기</button>
+          <button id="btn-year" type="button">학년도 바꾸기</button>
+          <button id="btn-export" type="button">백업 저장</button>
+          <button id="btn-import" type="button">백업 불러오기</button>
+          <button id="btn-logout" type="button">로그아웃</button>
+        </div>
       </div>
-    </header>
-    <p id="sync-status" class="notice small" aria-live="polite"></p>
+    </div>
 
-    <section class="page">
-      <h2 id="today-label"></h2>
-      <label for="memo">오늘의 메모 (연동 시험용)</label>
-      <textarea id="memo" rows="12" placeholder="여기에 적은 내용은 암호화되어 이 기기와 서버에 저장됩니다. 실제 개인정보 대신 가짜 내용으로 시험하세요."></textarea>
-      <p id="save-status" class="notice small" aria-live="polite"></p>
+    <!-- 첫 화면: 왼쪽 표지 + 오른쪽 목차 -->
+    <section id="view-home" class="view" hidden>
+      <div class="book">
+        <div class="spread">
+          <div class="cover">
+            <div class="year"><div id="cover-year" class="num"></div><div class="word">DIARY</div></div>
+            <input id="cover-motto" class="motto" type="text" maxlength="24" placeholder="나만의 한 줄을 적어 보세요" aria-label="표지 한 줄" spellcheck="false" autocomplete="off">
+            <div class="teacher">
+              <span class="label">교사</span>
+              <input id="cover-teacher" class="name" type="text" maxlength="20" placeholder="이름" aria-label="교사 이름" spellcheck="false" autocomplete="off">
+            </div>
+          </div>
+          <div class="fold"></div>
+          <nav class="toc" aria-label="목차">
+            <a id="today-link" class="today" href="#/">
+              <div>
+                <div id="today-date" class="date"></div>
+                <div class="sub">오늘 쪽 바로 열기</div>
+              </div>
+              <span class="go">오늘 →</span>
+            </a>
+            <div id="months-title" class="group-title"></div>
+            <div id="months" class="months"></div>
+            <div class="group-title">기록</div>
+            <div class="sections">
+              <a href="#/sec/yearly"><i class="c-yearly">연</i>연간 계획</a>
+              <a href="#/sec/weekly"><i class="c-weekly">주</i>주간 계획</a>
+              <a href="#/sec/address"><i class="c-address">주</i>주소록</a>
+              <a href="#/sec/class"><i class="c-class">학</i>학급 기록</a>
+              <a href="#/sec/counsel"><i class="c-counsel">상</i>상담 기록</a>
+              <a href="#/sec/lesson"><i class="c-lesson">수</i>수업 계획</a>
+              <a href="#/sec/eval"><i class="c-eval">평</i>평가 기록</a>
+              <a href="#/sec/meeting"><i class="c-meeting">협</i>협의회</a>
+              <a href="#/sec/note"><i class="c-note">N</i>NOTE</a>
+            </div>
+            <div class="barcode"></div>
+          </nav>
+        </div>
+      </div>
     </section>
 
+    <!-- 하루 쪽: 지금은 메모 한 칸 (연동 시험용) -->
+    <section id="view-day" class="view page" hidden>
+      <h2 id="day-label"></h2>
+      <label for="memo">메모</label>
+      <textarea id="memo" rows="12" placeholder="여기에 적은 내용은 암호화되어 이 기기와 서버에 저장됩니다. 실제 개인정보 대신 가짜 내용으로 시험하세요."></textarea>
+    </section>
+
+    <!-- 아직 만들지 않은 쪽 -->
+    <section id="view-soon" class="view page" hidden>
+      <h2 id="soon-title"></h2>
+      <p class="notice">아직 만들고 있는 쪽입니다.</p>
+      <a class="bar-btn" href="#/">← 첫 화면으로</a>
+    </section>
+
+    <p id="save-status" class="notice small save-status" aria-live="polite"></p>
     <input id="import-file" type="file" accept="application/json,.json" hidden>
   </main>
 

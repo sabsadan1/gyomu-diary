@@ -2,7 +2,7 @@
 // 흐름:
 //   이 기기에서 처음 → 로그인 화면(가입/로그인) → 메인 화면
 //   다음부터       → 잠금 화면(비밀번호만)     → 메인 화면
-//   메인 화면에서는 메모를 기기에 저장하고, 틈틈이 서버와 맞춥니다(동기화).
+//   메인 화면은 첫 화면(표지+목차)에서 시작하고, 쓴 내용은 기기에 저장한 뒤 틈틈이 서버와 맞춥니다(동기화).
 //   일정 시간 입력이 없으면 자동으로 잠급니다.
 
 import {
@@ -24,8 +24,9 @@ const MIN_PASSWORD_LENGTH = 8;
 const $ = (id) => document.getElementById(id);
 
 let key = null;            // 잠금용 열쇠. 메모리에만 있고 잠그면 사라집니다.
-let currentId = null;      // 지금 화면에 보이는 쪽 (예: '2026-12-20')
-let editing = false;       // 아직 기기에 저장하지 않은 입력이 있는지
+let view = null;           // 지금 보이는 쪽 { name: 'home' | 'day' | 'soon', id? }
+let pending = null;        // 아직 저장하지 않은 입력 { id, getValue }
+let schoolYear = null;     // 표지의 학년도 (예: 2027)
 let authMode = 'login';    // 로그인 화면의 탭: 'login' 또는 'signup'
 let autoLockTimer = null;
 let saveTimer = null;
@@ -209,61 +210,182 @@ async function handleLockSubmit(event) {
 
 async function showMainScreen() {
   showOnly('main-screen');
-  currentId = todayId();
-  await loadMemo();
   resetAutoLock();
   clearInterval(syncLoop);
   syncLoop = setInterval(runSync, SYNC_EVERY_MS);
+  await renderRoute();
   runSync();
 }
 
 // 잠그거나 로그아웃할 때: 화면의 내용과 타이머를 정리합니다.
 function stopMain() {
   key = null;
-  editing = false;
+  pending = null;
+  view = null;
   clearTimeout(autoLockTimer);
   clearTimeout(saveTimer);
   clearTimeout(syncTimer);
   clearInterval(syncLoop);
-  $('memo').value = '';
+  closeMenu();
+  for (const id of ['memo', 'cover-motto', 'cover-teacher']) $(id).value = '';
   $('save-status').textContent = '';
   $('sync-status').textContent = '';
 }
 
-async function loadMemo() {
-  $('today-label').textContent = new Date(`${currentId}T00:00:00`).toLocaleDateString('ko-KR', {
-    year: 'numeric', month: 'long', day: 'numeric', weekday: 'long',
-  });
-  const record = await getEntry(currentId);
-  $('memo').value = record ? (await decryptJson(key, record)).memo : '';
-  editing = false;
+// ---------- 저장 (모든 쪽 공통) ----------
+// 쪽 내용은 { ... } 객체로 암호화해서 entry 하나에 저장합니다.
+//  - 'cover'      : 표지 { motto, teacher, schoolYear }
+//  - 'YYYY-MM-DD' : 하루 쪽 { memo }
+
+async function readEntry(id) {
+  const record = await getEntry(id);
+  return record ? decryptJson(key, record) : null;
 }
 
-async function saveMemo() {
-  clearTimeout(saveTimer);
-  if (!key || !editing) return;
-  editing = false;
-  const id = currentId; // 저장하는 동안 날짜가 바뀌어도 원래 쪽에 저장합니다.
+async function writeEntry(id, value) {
   const previous = await getEntry(id);
-  const encrypted = await encryptJson(key, { memo: $('memo').value });
+  const encrypted = await encryptJson(key, value);
   await putEntry(id, { ...encrypted, updatedAt: previous?.updatedAt ?? null, dirty: true });
   $('save-status').textContent = '이 기기에 암호화되어 저장됨';
   scheduleSync(1500);
 }
 
-function handleMemoInput() {
-  editing = true;
+// 입력이 있을 때 부릅니다. 입력이 잠깐 멈추면(0.6초) 저장합니다.
+function markEdited(id, getValue) {
+  if (pending && pending.id !== id) flushSave(); // 다른 쪽 입력이 남아 있으면 먼저 저장
+  pending = { id, getValue };
   $('save-status').textContent = '저장 중...';
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveMemo, 600); // 입력이 잠깐 멈추면 저장
+  saveTimer = setTimeout(flushSave, 600);
 }
 
-// 자정이 지나 날짜가 바뀌었으면 새 날짜 쪽으로 넘어갑니다.
-async function checkDateChange() {
-  if (!key || todayId() === currentId) return;
-  await saveMemo();
-  currentId = todayId();
-  await loadMemo();
+// 아직 저장하지 않은 입력을 바로 저장합니다.
+async function flushSave() {
+  clearTimeout(saveTimer);
+  if (!key || !pending) return;
+  const { id, getValue } = pending;
+  pending = null; // (await 전에 비워서 같은 입력이 두 번 저장되지 않게)
+  await writeEntry(id, getValue());
+}
+
+// ---------- 쪽 나누기 (주소 #/... 로 구분) ----------
+//  #/                 첫 화면
+//  #/day/2027-03-02   하루 쪽
+//  #/month/2027-03    월간 (준비 중)
+//  #/sec/counsel      기록 쪽 (준비 중)
+
+const SECTION_NAMES = {
+  yearly: '연간 계획', weekly: '주간 계획', address: '주소록', class: '학급 기록',
+  counsel: '상담 기록', lesson: '수업 계획', eval: '평가 기록', meeting: '협의회', note: 'NOTE',
+};
+
+function parseRoute() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  if (parts[0] === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(parts[1] ?? '')) return { name: 'day', id: parts[1] };
+  if (parts[0] === 'month' && /^\d{4}-\d{2}$/.test(parts[1] ?? '')) return { name: 'soon', title: monthTitle(parts[1]) };
+  if (parts[0] === 'sec' && SECTION_NAMES[parts[1]]) return { name: 'soon', title: SECTION_NAMES[parts[1]] };
+  return { name: 'home' };
+}
+
+function monthTitle(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return `${y}년 ${m}월 (월간)`;
+}
+
+async function renderRoute() {
+  if (!key) return;
+  await flushSave();
+  const route = parseRoute();
+  view = route;
+  for (const id of ['view-home', 'view-day', 'view-soon']) $(id).hidden = id !== `view-${route.name}`;
+  $('btn-home').hidden = route.name === 'home';
+  if (route.name === 'home') await loadHome();
+  if (route.name === 'day') await loadDay(route.id);
+  if (route.name === 'soon') $('soon-title').textContent = route.title;
+  window.scrollTo(0, 0);
+}
+
+// ---------- 첫 화면 (표지 + 목차) ----------
+
+// 3월~다음 해 2월을 한 학년도로 봅니다. (1·2월이면 지난해 학년도)
+function defaultSchoolYear() {
+  const d = new Date();
+  return d.getMonth() + 1 >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+}
+
+function coverValue() {
+  return { motto: $('cover-motto').value, teacher: $('cover-teacher').value, schoolYear };
+}
+
+async function loadHome() {
+  const cover = (await readEntry('cover')) ?? {};
+  schoolYear = Number.isInteger(cover.schoolYear) ? cover.schoolYear : defaultSchoolYear();
+  if (pending?.id !== 'cover') {
+    $('cover-motto').value = cover.motto ?? '';
+    $('cover-teacher').value = cover.teacher ?? '';
+  }
+  renderToc();
+}
+
+function renderToc() {
+  $('cover-year').textContent = schoolYear;
+  const now = new Date();
+  $('today-date').textContent = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+  $('today-link').href = `#/day/${todayId()}`;
+  $('months-title').textContent = `월간 (${schoolYear}학년도)`;
+
+  const names = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const box = $('months');
+  box.textContent = '';
+  for (const m of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2]) {
+    const y = m >= 3 ? schoolYear : schoolYear + 1;
+    const link = document.createElement('a');
+    link.href = `#/month/${y}-${String(m).padStart(2, '0')}`;
+    link.append(String(m));
+    const small = document.createElement('small');
+    small.textContent = names[m - 1];
+    link.append(small);
+    if (now.getFullYear() === y && now.getMonth() + 1 === m) link.classList.add('now');
+    box.append(link);
+  }
+}
+
+async function changeSchoolYear() {
+  closeMenu();
+  const answer = prompt('학년도를 적어 주세요 (예: 2027)\n3월부터 다음 해 2월까지가 한 학년도입니다.', String(schoolYear));
+  if (answer === null) return;
+  const year = Number(answer.trim());
+  if (!Number.isInteger(year) || year < 2020 || year > 2100) {
+    alert('2020에서 2100 사이의 숫자로 적어 주세요.');
+    return;
+  }
+  await flushSave();
+  schoolYear = year;
+  await writeEntry('cover', coverValue());
+  if (view?.name === 'home') renderToc();
+}
+
+// ---------- 하루 쪽 ----------
+
+async function loadDay(id) {
+  $('day-label').textContent = new Date(`${id}T00:00:00`).toLocaleDateString('ko-KR', {
+    year: 'numeric', month: 'long', day: 'numeric', weekday: 'long',
+  });
+  if (pending?.id === id) return;
+  $('memo').value = (await readEntry(id))?.memo ?? '';
+}
+
+// ---------- 메뉴 ----------
+
+function closeMenu() {
+  $('menu').hidden = true;
+  $('btn-menu').setAttribute('aria-expanded', 'false');
+}
+
+function toggleMenu() {
+  const open = $('menu').hidden;
+  $('menu').hidden = !open;
+  $('btn-menu').setAttribute('aria-expanded', String(open));
 }
 
 // ---------- 동기화 ----------
@@ -273,6 +395,13 @@ function scheduleSync(delay) {
   syncTimer = setTimeout(runSync, delay);
 }
 
+// 지금 보이는 쪽의 entry id
+function viewEntryId() {
+  if (view?.name === 'home') return 'cover';
+  if (view?.name === 'day') return view.id;
+  return null;
+}
+
 async function runSync() {
   if (!getSession()) return;
   const status = $('sync-status');
@@ -280,8 +409,14 @@ async function runSync() {
   try {
     const changed = await syncNow();
     if (!key) return; // 그사이 잠겼으면 화면은 건드리지 않습니다.
-    await checkDateChange();
-    if (changed.includes(currentId) && !editing) await loadMemo(); // 다른 기기에서 바뀐 내용 반영
+    const shown = viewEntryId();
+    // 다른 기기에서 바뀐 내용 반영 (지금 입력 중인 쪽은 건드리지 않음)
+    if (shown && changed.includes(shown) && pending?.id !== shown) {
+      if (view.name === 'home') await loadHome();
+      else await loadDay(view.id);
+    } else if (view?.name === 'home') {
+      renderToc(); // 날짜가 바뀌었을 수 있으니 '오늘'을 새로 그림
+    }
     status.textContent = `서버와 맞춤 완료 (${timeText()})`;
   } catch (error) {
     if (!key) return;
@@ -306,7 +441,7 @@ function resetAutoLock() {
 }
 
 async function lockNow() {
-  await saveMemo();
+  await flushSave();
   syncNow().catch(() => {}); // 잠근 뒤에도 남은 내용은 올립니다(암호문이라 열쇠가 필요 없음).
   showLockScreen();
 }
@@ -314,7 +449,8 @@ async function lockNow() {
 // ---------- 로그아웃 ----------
 
 async function logout() {
-  await saveMemo();
+  closeMenu();
+  await flushSave();
   try { await syncNow(); } catch { /* 못 올린 것은 아래에서 알려 줍니다 */ }
   const left = (await getDirtyEntries()).length;
   const message = left > 0
@@ -329,7 +465,8 @@ async function logout() {
 // ---------- 백업 ----------
 
 async function handleExport() {
-  await saveMemo();
+  closeMenu();
+  await flushSave();
   await downloadBackup();
 }
 
@@ -338,13 +475,13 @@ async function handleImportFile(event) {
   event.target.value = ''; // 같은 파일을 다시 고를 수 있게 비웁니다.
   if (!file) return;
   const ok = confirm(
-    '백업 파일의 내용을 불러옵니다.\n같은 날짜의 내용은 백업 내용으로 바뀌고, 서버에도 올라갑니다.\n계속할까요?'
+    '백업 파일의 내용을 불러옵니다.\n같은 쪽의 내용은 백업 내용으로 바뀌고, 서버에도 올라갑니다.\n계속할까요?'
   );
   if (!ok) return;
   try {
-    await saveMemo();
+    await flushSave();
     const count = await restoreBackupText(await file.text());
-    await loadMemo();
+    await renderRoute();
     alert(`백업에서 ${count}쪽을 불러왔습니다.`);
     runSync();
   } catch (error) {
@@ -358,14 +495,27 @@ $('tab-login').addEventListener('click', () => setAuthMode('login'));
 $('tab-signup').addEventListener('click', () => setAuthMode('signup'));
 $('auth-form').addEventListener('submit', handleAuthSubmit);
 $('lock-form').addEventListener('submit', handleLockSubmit);
-$('memo').addEventListener('input', handleMemoInput);
-$('btn-sync').addEventListener('click', async () => { await saveMemo(); runSync(); });
+$('memo').addEventListener('input', () => {
+  const id = view.id;
+  markEdited(id, () => ({ memo: $('memo').value }));
+});
+for (const id of ['cover-motto', 'cover-teacher']) {
+  $(id).addEventListener('input', () => markEdited('cover', coverValue));
+  $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+}
+$('btn-menu').addEventListener('click', toggleMenu);
+document.addEventListener('click', (e) => {
+  if (!$('menu').hidden && !e.target.closest('.menu-wrap')) closeMenu();
+});
+$('btn-sync').addEventListener('click', async () => { closeMenu(); await flushSave(); runSync(); });
+$('btn-year').addEventListener('click', changeSchoolYear);
 $('btn-lock').addEventListener('click', lockNow);
 $('btn-logout').addEventListener('click', logout);
 $('btn-logout-from-lock').addEventListener('click', logout);
 $('btn-export').addEventListener('click', handleExport);
-$('btn-import').addEventListener('click', () => $('import-file').click());
+$('btn-import').addEventListener('click', () => { closeMenu(); $('import-file').click(); });
 $('import-file').addEventListener('change', handleImportFile);
+window.addEventListener('hashchange', renderRoute);
 
 // 사용자가 뭔가 하면 자동 잠금 시간을 다시 잽니다.
 for (const name of ['pointerdown', 'keydown', 'touchstart']) {
@@ -376,7 +526,7 @@ for (const name of ['pointerdown', 'keydown', 'touchstart']) {
 window.addEventListener('online', runSync);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && key) runSync();
-  if (document.visibilityState === 'hidden') saveMemo(); // 다른 앱으로 갈 때 저장
+  if (document.visibilityState === 'hidden') flushSave(); // 다른 앱으로 갈 때 저장
 });
 
 // 오프라인에서도 열리도록 service worker 등록 (localhost 또는 HTTPS에서만 동작)
