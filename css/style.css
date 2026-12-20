@@ -1,0 +1,102 @@
+/* 기본 모양: 종이 느낌의 밝은 배경, 큰 터치 영역(폰·아이패드 대응) */
+:root {
+  --bg: #f7f4ee;
+  --paper: #ffffff;
+  --ink: #26323a;
+  --accent: #2f4f4f;
+  --line: #d9d4c7;
+  --danger: #b3261e;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.6;
+}
+
+[hidden] { display: none !important; }
+
+.screen {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+h1 { margin: 0.4em 0; font-size: 1.6rem; color: var(--accent); }
+h2 { margin: 0.4em 0; font-size: 1.2rem; }
+
+label { display: block; margin: 12px 0 4px; font-weight: 600; }
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  font-size: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+}
+
+textarea { resize: vertical; }
+
+button {
+  min-height: 44px;            /* 손가락·펜으로 누르기 편한 크기 */
+  padding: 0 16px;
+  font-size: 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.topbar .actions button {
+  background: transparent;
+  color: var(--accent);
+}
+
+#lock-submit { width: 100%; margin-top: 16px; }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.page {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.notice { color: #55616a; }
+.notice.small { font-size: 0.9rem; }
+.error { min-height: 1.5em; color: var(--danger); }
+
+/* 로그인 화면의 탭 (로그인 / 가입) */
+.tabs { display: flex; gap: 8px; margin: 8px 0; }
+.tab { flex: 1; background: transparent; color: var(--accent); }
+.tab.active { background: var(--accent); color: #fff; }
+
+#auth-submit { width: 100%; margin-top: 16px; }
+
+/* 덜 중요한 버튼 */
+button.secondary { background: transparent; color: var(--accent); margin-top: 8px; }
+
+/* 비밀번호 계산하는 동안 화면을 덮는 안내 */
+.busy {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(247, 244, 238, 0.85);
+  font-size: 1.2rem; color: var(--accent);
+}

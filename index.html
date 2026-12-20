@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <!-- 보안: 이 앱 파일과 우리 Supabase 서버 말고는 아무 데도 연결하지 못하게 막습니다 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://xkexirxkpkbcjddwxvxt.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f4f4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="교무수첩">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <title>교무수첩</title>
+</head>
+<body>
+
+  <!-- 로그인 화면: 이 기기에서 처음 쓸 때 (가입 또는 로그인) -->
+  <main id="auth-screen" class="screen" hidden>
+    <h1>교무수첩</h1>
+    <div class="tabs" role="tablist">
+      <button id="tab-login" type="button" class="tab active">로그인</button>
+      <button id="tab-signup" type="button" class="tab">처음이에요 (가입)</button>
+    </div>
+    <form id="auth-form" autocomplete="on">
+      <label for="email">이메일</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label for="auth-password">비밀번호 (8자 이상)</label>
+      <input id="auth-password" type="password" minlength="8" required autocomplete="current-password">
+      <div id="auth-confirm-row" hidden>
+        <label for="auth-password2">비밀번호 확인</label>
+        <input id="auth-password2" type="password" minlength="8" autocomplete="new-password">
+      </div>
+      <button id="auth-submit" type="submit">로그인</button>
+      <p id="auth-error" class="error" role="alert"></p>
+    </form>
+    <p class="notice small">
+      아이패드·PC 어디서든 같은 이메일과 비밀번호로 로그인하면 내용이 맞춰집니다.<br>
+      내용은 <strong>이 기기에서 잠근 뒤에만</strong> 서버로 올라가므로 서버 관리자도 볼 수 없습니다.<br>
+      비밀번호를 잊으면 <strong>아무도 복구할 수 없습니다.</strong>
+    </p>
+  </main>
+
+  <!-- 잠금 화면: 로그인은 되어 있고 비밀번호만 다시 입력 -->
+  <main id="lock-screen" class="screen" hidden>
+    <h1>교무수첩</h1>
+    <p class="notice"><span id="lock-email"></span> 계정이 잠겨 있습니다.</p>
+    <form id="lock-form" autocomplete="off">
+      <label for="password">비밀번호</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button id="lock-submit" type="submit">열기</button>
+      <p id="lock-error" class="error" role="alert"></p>
+    </form>
+    <button id="btn-logout-from-lock" type="button" class="secondary">다른 계정으로 (로그아웃)</button>
+  </main>
+
+  <!-- 메인 화면: 지금은 하루치 메모 하나로 연동이 되는지만 확인합니다 -->
+  <main id="main-screen" class="screen" hidden>
+    <header class="topbar">
+      <h1>교무수첩</h1>
+      <div class="actions">
+        <button id="btn-sync" type="button">지금 맞추기</button>
+        <button id="btn-export" type="button">백업 저장</button>
+        <button id="btn-import" type="button">백업 불러오기</button>
+        <button id="btn-lock" type="button">잠그기</button>
+        <button id="btn-logout" type="button">로그아웃</button>
+      </div>
+    </header>
+    <p id="sync-status" class="notice small" aria-live="polite"></p>
+
+    <section class="page">
+      <h2 id="today-label"></h2>
+      <label for="memo">오늘의 메모 (연동 시험용)</label>
+      <textarea id="memo" rows="12" placeholder="여기에 적은 내용은 암호화되어 이 기기와 서버에 저장됩니다. 실제 개인정보 대신 가짜 내용으로 시험하세요."></textarea>
+      <p id="save-status" class="notice small" aria-live="polite"></p>
+    </section>
+
+    <input id="import-file" type="file" accept="application/json,.json" hidden>
+  </main>
+
+  <!-- 비밀번호 계산(1초쯤) 동안 보이는 안내 -->
+  <div id="busy" class="busy" hidden><p>잠시만요…</p></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

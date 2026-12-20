@@ -1,0 +1,10 @@
+# 실제 개인정보가 담긴 파일이 저장소에 올라가지 않도록 합니다.
+교무수첩-백업-*.json
+*.backup.json
+backup/
+private/
+
+# 도구가 만드는 파일
+node_modules/
+.DS_Store
+Thumbs.db
