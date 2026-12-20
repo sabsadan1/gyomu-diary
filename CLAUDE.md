@@ -33,6 +33,11 @@ PC를 중심으로 쓰고, 폰·아이패드에서도 열어 보거나 적을 �
 - 펜 필기는 Pointer Events와 canvas로 구현하고, 필기 데이터도 개인정보로 보고 같은 방식으로 암호화한다.
 - iPhone/iPad 사파리는 오래 안 쓰면 저장 데이터를 지울 수 있으므로, 백업 기능을 항상 눈에 띄게 둔다.
 
+## 배포
+- 저장소: sabsadan1/gyomu-diary (공개, 깃허브 페이지 main /), 이 폴더 자체가 저장소. git 사용자 sabsadan1 / sabsadan1@users.noreply.github.com
+- 주소: https://sabsadan1.github.io/gyomu-diary/ (2026-12-20 처음 올림)
+- 고친 뒤: `service-worker.js`의 CACHE_VERSION 올리기 → 이 폴더에서 commit·push → 1~2분 뒤 반영
+
 ## 배포 전 점검 목록
 - [ ] 외부 주소로 나가는 요청이 없는지 개발자 도구 Network 탭으로 확인
 - [x] `Content-Security-Policy` 메타 태그로 외부 통신 막기 (2026-12-20 추가: 앱 파일 + Supabase 주소만 허용. Live Server의 자동 새로고침은 막히니 손으로 새로고침)
